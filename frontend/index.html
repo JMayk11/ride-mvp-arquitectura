@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride Platform - Sistema Integrado</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* ESTILO LIMPIO Y PROFESIONAL */
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            overflow: hidden;
+            background-color: #e2e8f0; /* Fondo Gris Profesional */
+        }
+
+        /* BARRA LATERAL PRINCIPAL */
+        .sidebar { 
+            width: 400px; 
+            background: white; 
+            height: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: 5px 0 15px rgba(0,0,0,0.1); 
+            z-index: 100;
+        }
+
+        .header { background: #0f172a; color: white; padding: 25px; text-align: center; }
+        .header h2 { margin: 0; font-size: 24px; letter-spacing: 1px; }
+        .header small { color: #94a3b8; }
+
+        /* PESTAÑAS (TABS) */
+        .tabs { display: flex; background: #cbd5e1; cursor: pointer; }
+        .tab { flex: 1; padding: 15px; text-align: center; font-weight: bold; color: #64748b; border-bottom: 4px solid transparent; transition: 0.3s; }
+        .tab.active { background: white; color: #0f172a; border-bottom: 4px solid #0f172a; }
+        .tab:hover:not(.active) { background: #e2e8f0; }
+
+        /* PANELES DE CONTENIDO */
+        .panel { flex: 1; padding: 30px; overflow-y: auto; display: none; }
+        .panel.show { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* FORMULARIOS */
+        .input-group { margin-bottom: 20px; }
+        label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 8px; text-transform: uppercase; }
+        input, select { width: 100%; padding: 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #f8fafc; }
+        input:focus, select:focus { outline: 2px solid #0f172a; border-color: transparent; }
+
+        /* BOTONES */
+        button { width: 100%; padding: 16px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-primary { background: #0f172a; color: white; }
+        .btn-primary:hover { background: #334155; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-success { background: #22c55e; color: white; }
+
+        /* TARJETAS DE ESTADO */
+        .card { background: #f1f5f9; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; text-align: center; }
+        .card h3 { margin: 10px 0; font-size: 28px; color: #0f172a; }
+        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; }
+
+        /* ESTRELLAS */
+        .stars { font-size: 32px; color: #cbd5e1; cursor: pointer; margin: 15px 0; display: flex; justify-content: center; gap: 5px; }
+        .stars i:hover, .stars i.active { color: #eab308; transform: scale(1.1); transition: 0.2s; }
+
+        /* HISTORIAL (WIDGET DERECHA) */
+        .history-container { flex: 1; padding: 30px; overflow: hidden; display: flex; flex-direction: column; }
+        .history-card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow: hidden; display: flex; flex-direction: column; height: 100%; }
+        .history-header { padding: 20px; background: #fff; border-bottom: 1px solid #e2e8f0; font-weight: bold; font-size: 18px; color: #0f172a; display: flex; justify-content: space-between; }
+        .history-list { overflow-y: auto; flex: 1; padding: 0; margin: 0; list-style: none; }
+        .history-item { padding: 15px 20px; border-bottom: 1px solid #f1f5f9; font-size: 14px; transition: 0.2s; }
+        .history-item:hover { background: #f8fafc; }
+        
+        .tag { font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 4px; }
+        .tag-SOLICITADO { background: #fef9c3; color: #854d0e; }
+        .tag-EN_CURSO { background: #dbeafe; color: #1e40af; }
+        .tag-FINALIZADO { background: #dcfce7; color: #166534; }
+        .tag-CANCELADO { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body onload="init()">
+
+    <div class="sidebar">
+        <div class="header">
+            <h2><i class="fas fa-taxi"></i> RIDE APP</h2>
+            <small>Panel de Control v3.0</small>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('pasajero')">PASAJERO</div>
+            <div class="tab" onclick="switchTab('conductor')">CONDUCTOR</div>
+        </div>
+
+        <div id="panel-pasajero" class="panel show">
+            
+            <div id="formSolicitud">
+                <div class="input-group">
+                    <label>📍 Origen</label>
+                    <input type="text" id="origen" value="Plaza de Armas">
+                </div>
+                <div class="input-group">
+                    <label>🏁 Destino</label>
+                    <input type="text" id="destino" value="Aeropuerto Internacional">
+                </div>
+                <div class="input-group">
+                    <label>💳 Método de Pago</label>
+                    <select id="pago">
+                        <option value="Débito">💳 Tarjeta Débito</option>
+                        <option value="Crédito">💳 Tarjeta Crédito</option>
+                        <option value="Efectivo">💵 Efectivo</option>
+                    </select>
+                </div>
+                <button id="btnPedir" class="btn-primary" onclick="solicitar()">🚗 SOLICITAR VIAJE</button>
+            </div>
+
+            <div id="statusPasajero" style="display:none; margin-top:20px;">
+                <div class="card" style="border-top: 5px solid #0f172a;">
+                    <span class="status-badge" id="lblEstadoP" style="background:#e2e8f0;">ESPERANDO</span>
+                    <h3 id="lblPrecioP">$0</h3>
+                    <p id="lblConductorP" style="color:#64748b;">Conductor...</p>
+                    
+                    <button id="btnCancelarP" class="btn-danger" onclick="cambiarEstado('CANCELADO')">❌ CANCELAR</button>
+                    
+                    <div id="panelCalificar" style="display:none; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:15px;">
+                        <p style="font-weight:bold; color:#0f172a;">¿Qué tal el viaje?</p>
+                        <div class="stars">
+                            <i class="fas fa-star" onclick="calificar(1)"></i>
+                            <i class="fas fa-star" onclick="calificar(2)"></i>
+                            <i class="fas fa-star" onclick="calificar(3)"></i>
+                            <i class="fas fa-star" onclick="calificar(4)"></i>
+                            <i class="fas fa-star" onclick="calificar(5)"></i>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-primary" style="background:transparent; color:#64748b; border:1px solid #cbd5e1;" onclick="location.reload()">Nuevo Viaje</button>
+            </div>
+        </div>
+
+        <div id="panel-conductor" class="panel">
+            <button class="btn-primary" style="background:#475569;" onclick="cargarPendientes()">🔄 ACTUALIZAR SOLICITUDES</button>
+            <div id="listaPendientes" style="margin-top:20px;"></div>
+            
+            <div id="activeTripDriver" style="display:none; margin-top:20px;">
+                <div class="card" style="border-top: 5px solid #22c55e;">
+                    <span class="status-badge" style="background:#dcfce7; color:#166534;">EN CURSO</span>
+                    <h3>Pasajero a Bordo</h3>
+                    <p>Conduciendo al destino...</p>
+                    <div style="display:grid; gap:10px;">
+                        <button class="btn-success" onclick="cambiarEstado('FINALIZADO')">🏁 FINALIZAR VIAJE</button>
+                        <button class="btn-danger" onclick="cambiarEstado('CANCELADO')">⚠️ CANCELAR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="history-container">
+        <div class="history-card">
+            <div class="history-header">
+                <span>📜 Historial de Operaciones</span>
+                <i class="fas fa-sync-alt" style="cursor:pointer; color:#3b82f6;" onclick="cargarHistorial()"></i>
+            </div>
+            <ul class="history-list" id="listaHistorial">
+                </ul>
+        </div>
+    </div>
+
+    <script>
+        const API = "/api";
+        let viajeActualId = null;
+
+        async function init() {
+            try {
+                await fetch(`${API}/setup`, { method: 'POST' });
+                cargarHistorial();
+                setInterval(checkEstadoViaje, 2000); // Actualización en tiempo real
+            } catch(e) { console.error("Error conectando al backend"); }
+        }
+
+        // --- PASAJERO ---
+        async function solicitar() {
+            const btn = document.getElementById('btnPedir');
+            btn.innerText = "⏳ PROCESANDO...";
+            btn.disabled = true;
+
+            const datos = {
+                pasajero_id: 1,
+                origen: document.getElementById('origen').value,
+                destino: document.getElementById('destino').value,
+                metodo_pago: document.getElementById('pago').value
+            };
+
+            try {
+                const res = await fetch(`${API}/viajes/solicitar`, {
+                    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(datos)
+                });
+                const data = await res.json();
+                
+                viajeActualId = data.id;
+                mostrarEstadoPasajero("SOLICITADO", data.precio, "Buscando...");
+                cargarHistorial();
+            } catch (error) {
+                alert("Error al solicitar: " + error.message);
+            } finally {
+                btn.innerText = "🚗 SOLICITAR VIAJE";
+                btn.disabled = false;
+            }
+        }
+
+        async function calificar(estrellas) {
+            if(!viajeActualId) return;
+            await fetch(`${API}/viajes/calificar`, {
+                method:'PUT', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({ viaje_id: viajeActualId, estrellas: estrellas })
+            });
+            alert("✅ ¡Calificación Guardada!");
+            document.getElementById('panelCalificar').innerHTML = "<p style='color:green; font-weight:bold'>✅ Gracias por calificar</p>";
+            cargarHistorial();
+        }
+
+        // --- CONDUCTOR ---
+        async function cargarPendientes() {
+            const res = await fetch(`${API}/viajes/pendientes`);
+            const lista = await res.json();
+            const div = document.getElementById('listaPendientes');
+            div.innerHTML = "";
+            
+            if(lista.length === 0) div.innerHTML = "<p style='text-align:center; color:#94a3b8'>No hay viajes pendientes.</p>";
+
+            lista.forEach(v => {
+                div.innerHTML += `
+                    <div style="background:white; padding:15px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                            <span class="tag tag-SOLICITADO">NUEVO</span>
+                            <strong style="color:#0f172a">$${v.precio}</strong>
+                        </div>
+                        <div style="font-size:13px; color:#475569;">
+                            📍 ${v.origen} <br> 🏁 ${v.destino}
+                        </div>
+                        <div style="font-size:12px; margin-top:5px;">💳 ${v.pago}</div>
+                        <button class="btn-success" style="padding:10px; margin-top:10px;" onclick="aceptar(${v.id})">ACEPTAR VIAJE</button>
+                    </div>`;
+            });
+        }
+
+        async function aceptar(id) {
+            viajeActualId = id; 
+            await cambiarEstado('EN_CURSO', 2); 
+            document.getElementById('listaPendientes').innerHTML = ""; 
+            document.getElementById('activeTripDriver').style.display = 'block';
+        }
+
+        // --- CONTROL DE ESTADOS ---
+        async function cambiarEstado(nuevoEstado, conductorId = null) {
+            if(!viajeActualId) return;
+            const body = { viaje_id: viajeActualId, nuevo_estado: nuevoEstado };
+            if(conductorId) body.conductor_id = conductorId;
+
+            await fetch(`${API}/viajes/gestionar`, {
+                method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+            });
+            cargarHistorial();
+            
+            if(nuevoEstado === 'FINALIZADO' || nuevoEstado === 'CANCELADO') {
+                document.getElementById('activeTripDriver').style.display = 'none';
+            }
+        }
+
+        async function checkEstadoViaje() {
+            if(!viajeActualId) return;
+            try {
+                const res = await fetch(`${API}/historial`);
+                const historial = await res.json();
+                const viaje = historial.find(v => v.id === viajeActualId);
+                if(viaje) mostrarEstadoPasajero(viaje.estado, viaje.precio, viaje.conductor);
+            } catch(e) {}
+        }
+
+        function mostrarEstadoPasajero(estado, precio, conductor) {
+            const panel = document.getElementById('statusPasajero');
+            const lblEstado = document.getElementById('lblEstadoP');
+            const btnCancel = document.getElementById('btnCancelarP');
+            const boxCalificar = document.getElementById('panelCalificar');
+
+            panel.style.display = 'block';
+            document.getElementById('formSolicitud').style.display = 'none'; // Ocultar form
+            
+            document.getElementById('lblPrecioP').innerText = "$" + precio;
+            document.getElementById('lblConductorP').innerText = "Conductor: " + conductor;
+            lblEstado.innerText = estado.replace('_', ' ');
+            
+            // Colores Badge
+            lblEstado.className = 'status-badge tag-' + estado;
+
+            if(estado === 'SOLICITADO' || estado === 'EN_CURSO') {
+                btnCancel.style.display = 'block';
+                boxCalificar.style.display = 'none';
+            } else if (estado === 'FINALIZADO') {
+                btnCancel.style.display = 'none';
+                boxCalificar.style.display = 'block';
+            } else {
+                btnCancel.style.display = 'none';
+                boxCalificar.style.display = 'none';
+            }
+        }
+
+        async function cargarHistorial() {
+            const res = await fetch(`${API}/historial`);
+            const lista = await res.json();
+            const ul = document.getElementById('listaHistorial');
+            ul.innerHTML = "";
+            
+            lista.forEach(v => {
+                let estrellas = v.estrellas ? `<span style="color:#eab308"> ${'★'.repeat(v.estrellas)}</span>` : '';
+                ul.innerHTML += `
+                    <li class="history-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                            <span class="tag tag-${v.estado}">${v.estado}</span>
+                            <span style="font-weight:bold">$${v.precio}</span>
+                        </div>
+                        <div style="color:#64748b; margin-bottom:4px;">
+                            ${v.origen} ➝ ${v.destino}
+                        </div>
+                        <div style="font-size:12px; color:#94a3b8;">
+                            💳 ${v.pago} ${estrellas}
+                        </div>
+                    </li>`;
+            });
+        }
+
+        function switchTab(t) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('show'));
+            document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+            document.getElementById(`panel-${t}`).classList.add('show');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>
